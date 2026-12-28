@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новогодний стол — дашборд меню и закупок</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">🎄</div>
+    <div>
+      <h1>Новогодний стол</h1>
+      <small>дашборд меню, ингредиентов, закупок и стоимости</small>
+    </div>
+  </div>
+  <span class="sync" id="syncStatus"><span class="dot"></span><span id="syncText">Сохранено</span></span>
+  <div class="top-actions">
+    <button class="btn gold" id="summaryBtn">📊 Сводно</button>
+    <button class="btn" id="helpBtn">❓ Инструкция</button>
+    <button class="btn" id="addDish">＋ Блюдо</button>
+    <button class="btn" id="exportJson">⬇ Меню (JSON)</button>
+    <button class="btn" id="importJson">⬆ Загрузить меню</button>
+    <button class="btn" id="exportCsv">⬇ Закупка (CSV)</button>
+    <button class="btn" id="printBtn">🖨 Печать / PDF</button>
+    <button class="btn" id="resetBtn">↺ Сброс</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+</div>
+
+<div class="layout">
+  <main>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Блюд</div>
+        <div class="value" id="kpiDishes">0</div>
+        <div class="sub">на столе</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Ингредиентов</div>
+        <div class="value" id="kpiIng">0</div>
+        <div class="sub">строк в рецептах</div>
+      </div>
+      <div class="kpi green">
+        <div class="label">Позиций к закупке</div>
+        <div class="value" id="kpiShop">0</div>
+        <div class="sub">после объединения</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Стоимость стола</div>
+        <div class="value money" id="kpiTotal">0 ₽</div>
+        <div class="sub">итого к покупке</div>
+      </div>
+      <div class="kpi green">
+        <div class="label">Куплено</div>
+        <div class="value" id="kpiBought">0%</div>
+        <div class="sub" id="kpiBoughtSub">0 из 0</div>
+      </div>
+    </div>
+
+    <div class="section-title">Блюда и ингредиенты</div>
+    <div class="grid" id="dishes"></div>
+  </main>
+
+  <aside class="side">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Список покупок <span id="shopCount">0 поз.</span></h2>
+        <div class="progress"><i id="progressBar"></i></div>
+        <div class="progress-label" id="progressLabel">Отметьте купленное — прогресс сохранится</div>
+        <div class="total-line">
+          <span>Итого закупка</span>
+          <b id="shopTotal">0 ₽</b>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <input class="search" id="searchInput" type="search" placeholder="Поиск по списку…">
+      </div>
+      <div class="shop-list" id="shoppingList"></div>
+      <div class="panel-foot">
+        <button class="btn small ghost" id="clearBought">Снять отметки</button>
+        <button class="btn small" id="exportCsv2">⬇ CSV</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="chart">
+        <h3>Стоимость по блюдам</h3>
+        <div id="chart"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-backdrop" id="summaryModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-head">
+      <h2 id="summaryTitle">📊 Сводно по столу</h2>
+      <button class="modal-close" id="summaryClose" title="Закрыть">✕</button>
+    </div>
+    <div class="modal-body" id="summaryBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-head">
+      <h2 id="helpTitle">❓ Инструкция</h2>
+      <button class="modal-close" id="helpClose" title="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="help-lead">Дашборд новогоднего стола: блюда, ингредиенты, список покупок и стоимость.
+        Всё, что вы меняете, <b>сохраняется автоматически</b> в общем облаке — изменения видят все, кто открыл эту же ссылку.</p>
+
+      <div class="help-block">
+        <h3>1. Блюда и ингредиенты (слева)</h3>
+        <ul>
+          <li><span class="help-key">＋ Блюдо</span> в шапке — добавить новую карточку блюда. Название вводится прямо в карточке (кликните по полю «Новое блюдо»).</li>
+          <li><span class="help-key">＋ Ингредиент</span> внизу карточки — добавить строку: впишите название, количество и выберите единицу измерения (г, кг, мл, л, шт, банка, пучок, упаковка, зубчик).</li>
+          <li>Количество и название можно менять в любой момент — список покупок пересчитается сам.</li>
+          <li>Крестик <span class="help-key">✕</span> удаляет ингредиент, а крестик в шапке карточки — всё блюдо.</li>
+          <li>Цены в карточках блюд не вводятся — они задаются в списке покупок (см. ниже).</li>
+        </ul>
+      </div>
+
+      <div class="help-block">
+        <h3>2. Список покупок (справа)</h3>
+        <ul>
+          <li>Собирается автоматически: одинаковые ингредиенты из разных блюд суммируются в одну позицию.</li>
+          <li>Поле <span class="help-key">₽/ед.</span> — цена за одну единицу измерения. Примеры: 1 яйцо = 12 ₽, 1 г сыра = 0,8 ₽, 1 банка горошка = 90 ₽. Стоимость позиции и итог посчитаются сами.</li>
+          <li>Галочка слева от позиции — отметить, что уже куплено. Прогресс-бар, «Куплено» и «Осталось» обновятся.</li>
+          <li>Поле «Поиск по списку…» — быстро найти ингредиент по названию.</li>
+          <li><span class="help-key">Снять отметки</span> — убрать все галочки «куплено».</li>
+          <li><span class="help-key">⬇ CSV</span> — скачать список покупок таблицей для Excel.</li>
+        </ul>
+      </div>
+
+      <div class="help-block">
+        <h3>3. Кнопки в шапке</h3>
+        <table class="help-table">
+          <tr><td><span class="help-key">📊 Сводно</span></td><td>Итоговое окно: стоимость стола, сколько куплено и сколько осталось, перечень блюд со стоимостью, список того, что ещё нужно купить, и список уже купленного.</td></tr>
+          <tr><td><span class="help-key">❓ Инструкция</span></td><td>Эта справка.</td></tr>
+          <tr><td><span class="help-key">＋ Блюдо</span></td><td>Добавить новое блюдо.</td></tr>
+          <tr><td><span class="help-key">⬇ Меню (JSON)</span></td><td>Скачать всё меню файлом (блюда, цены, отметки) — резервная копия или перенос на другое устройство.</td></tr>
+          <tr><td><span class="help-key">⬆ Загрузить меню</span></td><td>Выбрать ранее сохранённый JSON-файл и загрузить меню из него. Текущее меню заменится, загруженное увидят все.</td></tr>
+          <tr><td><span class="help-key">⬇ Закупка (CSV)</span></td><td>Скачать список покупок с ценами и итогом для Excel.</td></tr>
+          <tr><td><span class="help-key">🖨 Печать / PDF</span></td><td>Распечатать страницу или сохранить её в PDF (кнопки и поля ввода при печати скрываются).</td></tr>
+          <tr><td><span class="help-key">↺ Сброс</span></td><td>Вернуть исходное меню из 7 блюд. Все изменения, цены и отметки будут потеряны.</td></tr>
+        </table>
+      </div>
+
+      <div class="help-block" style="margin-bottom:0">
+        <h3>4. Сохранение и совместная работа</h3>
+        <ul>
+          <li>В шапке есть индикатор: <b>Сохранено</b> — всё записано; <b>Сохранение…</b> — идёт запись; <b>Нет связи с сервером</b> — проверьте интернет, изменения сохранятся локально и отправятся позже.</li>
+          <li>Изменения других людей подтягиваются автоматически примерно раз в 15 секунд (когда вы не печатаете).</li>
+          <li>Если несколько человек меняют одно и то же одновременно, останется последнее сохранённое изменение — лучше не редактировать один и тот же блок вдвоём.</li>
+          <li>Ссылку можно передавать всем — вход по паролю не нужен.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
